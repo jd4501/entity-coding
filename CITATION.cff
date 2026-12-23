@@ -46,5 +46,24 @@ preferred-citation:
   start: 30835
   end: 30847
   isbn: "979-8-89176-251-0"
+references:
+  - type: dataset
+    title: "MIMIC-IV-Ext-EntityCoding: Clinical Named Entity Recognition and Assertion Classification Dataset for ICD Coding"
+    authors:
+      - family-names: Douglas
+        given-names: James C.
+      - family-names: Gan
+        given-names: Yidong
+      - family-names: Hachey
+        given-names: Ben
+      - family-names: Kummerfeld
+        given-names: Jonathan K.
+    version: "1.0.0"
+    year: 2026
+    month: 9
+    publisher:
+      name: PhysioNet
+    doi: "10.13026/58h9-pm85"
+    url: "https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/"
 license: MIT
 repository-code: "https://github.com/jd4501/entity-coding"

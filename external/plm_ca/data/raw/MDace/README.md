@@ -1,11 +1,12 @@
-This data has been copied from the following repository: https://github.com/3mcloud/MDACE/tree/main.
+This data was originally copied from the MDACE authors' repository, `3mcloud/MDACE`, which is no longer available at its original address.
 
-The annotation tree under this directory was inherited from the upstream PLM-CA repository at the commit linked in the top-level `README.md`; this project does not modify it. Upstream MDACE is released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The annotation tree under this directory was inherited from the upstream PLM-CA repository at the commit linked in the top-level `README.md`; this project does not modify it. MDACE was released under the MIT License, as stated in the [paper](https://aclanthology.org/2023.acl-long.416).
 
-If this tree needs to be restored from upstream, copy:
+If this tree needs to be restored, copy it from the
+[upstream PLM-CA repository](https://github.com/JoakimEdin/explainable-medical-coding/tree/8269cc7246b88fa5dd299191713ed7475b908537/data/raw/MDace):
 
-- `MDACE/data/Inpatient` -> `external/plm_ca/data/raw/MDace/Inpatient`
-- `MDACE/data/Profee` -> `external/plm_ca/data/raw/MDace/Profee`
+- `data/raw/MDace/Inpatient` -> `external/plm_ca/data/raw/MDace/Inpatient`
+- `data/raw/MDace/Profee` -> `external/plm_ca/data/raw/MDace/Profee`
 
 The PLM-CA preparation script reads these exact local paths.
 

@@ -43,7 +43,7 @@ python ner/create_train_input.py \
 # Repeat for val and test.
 ```
 
-Notes producing zero entity rows are dropped rather than passed through as full text (emitting raw text would silently defeat the entity-only pipeline). On MIMIC-IV-ICD10 this drops exactly one train note (`14187825-DS-9`, a duplicate-report placeholder); val and test are unaffected. The released train parquet has 89,097 rows. Useful flags on `create_train_input.py`: `--remove_tokens`, `--replace_tokens`, `--shuffle` (Table 10 ablations), and `--remove_ids ID1 ID2 ...` (drop specific notes from the output without rerunning NER).
+Notes producing zero entity rows are dropped rather than passed through as full text (emitting raw text would silently defeat the entity-only pipeline). On MIMIC-IV-ICD10 this drops exactly one train note (a duplicate-report placeholder); val and test are unaffected. The resulting train parquet should have 89,097 rows. Useful flags on `create_train_input.py`: `--remove_tokens`, `--replace_tokens`, `--shuffle` (Table 10 ablations), and `--remove_ids ID1 ID2 ...` (drop specific notes from the output without rerunning NER).
 
 **Stage 4: swap parquets and clear the dataset cache.** PLM-CA reads from the top-level paths, so place your entity-only files there. Keep the full-text shards under `fulltext/` and the entity-only shards under `entity-only/`; that side-by-side layout is also what the Table 5 length script expects.
 

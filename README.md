@@ -6,9 +6,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3115/)
 [![PyTorch 2.1](https://img.shields.io/badge/PyTorch-2.1-EE4C2C.svg)](https://pytorch.org/)
-[![Dataset: PhysioNet (in review)](https://img.shields.io/badge/dataset-PhysioNet%20%28in%20review%29-lightgrey.svg)](data/README.md)
+[![Dataset: PhysioNet](https://img.shields.io/badge/dataset-PhysioNet%20v1.0.0-blue.svg)](https://doi.org/10.13026/58h9-pm85)
 
 Paper: <https://aclanthology.org/2025.acl-long.1489/>
+
+Dataset: [MIMIC-IV-Ext-EntityCoding on PhysioNet](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/) (400 annotated discharge summaries; credentialed access)
 
 ![Pipeline overview](img/workflow_diagram.png)
 
@@ -21,12 +23,12 @@ On MIMIC-IV this compresses discharge summaries to roughly 22% of the full-text 
 > **What you can do with this repo**
 >
 > - Run research inference for discharge-style clinical notes you are permitted to process, producing ICD-10-CM/PCS code predictions with in-text evidence.
-> - Recompute selected manuscript artefacts from shipped outputs, with remaining analyses requiring credentialed data, retraining, or manual review as documented in `docs/`.
+> - Recompute manuscript artefacts from the released models and predictions together with your own credentialed copies of the source data. Some analyses also need retraining or manual review, as documented in `docs/`.
 > - Rebuild the entity-only ICD training inputs and AC training corpus from their gated source datasets.
 
 > **Intended use.** This is a research artefact accompanying an ACL 2025 paper. The trained models inherit non-commercial terms from MIMIC and i2b2/n2c2 sources and are not cleared for clinical decision support, billing automation, or commercial deployment. See [docs/licenses.md](docs/licenses.md) for the per-source restrictions.
 
-> **Reproduction snapshot.** For paper-equivalent results, check out the [`v1.0.0` release](https://github.com/jd4501/entity-coding/releases/tag/v1.0.0). The `main` branch will continue to receive fixes and improvements after this release, and some future changes may shift observable outputs relative to the manuscript.
+> **Reproduction snapshot.** For paper-equivalent results, check out the [`v1.0.1` release](https://github.com/jd4501/entity-coding/releases/tag/v1.0.1). It uses the same models and gives the same results as the original `v1.0.0` release, with setup instructions updated for the published PhysioNet dataset. The `main` branch will continue to receive fixes and improvements, and some future changes may shift observable outputs relative to the manuscript.
 
 The ICD coding model and evidence-extraction code under [`external/plm_ca/`](external/plm_ca/) are a vendored copy of [JoakimEdin/explainable-medical-coding](https://github.com/JoakimEdin/explainable-medical-coding) (commit [`8269cc7`](https://github.com/JoakimEdin/explainable-medical-coding/commit/8269cc7246b88fa5dd299191713ed7475b908537)) with additions for entity-aware training inputs and per-line attribution aggregation. Any work reusing that subdirectory must cite Edin et al. (2024); see [docs/licenses.md#citations](docs/licenses.md#citations).
 
@@ -84,10 +86,10 @@ ICD coding F1, MAP, and the full Table 7 metric suite are in the [paper](https:/
 | [`external/plm_ca/`](external/plm_ca/)                               | Vendored PLM-CA fork: ICD coding training, inference, and AttInGrad-based attributions.                                                                     | [`external/plm_ca/README.md`](external/plm_ca/README.md)                               |
 | [`data/`](data/)                                                     | Default-deny staging area for clinical data plus committed sample notes and ICD code descriptions.                                                          | [`data/README.md`](data/README.md)                                                     |
 | [`data/sample_data/`](data/sample_data/)                             | Three GPT-4o synthetic discharge summaries used by the pipeline test above.                                                                                 | [`data/sample_data/README.md`](data/sample_data/README.md)                             |
-| [`data/mimic-iv-ext-entitycoding/`](data/mimic-iv-ext-entitycoding/) | Local landing directory for the 400-note PhysioNet annotation release once published and credentialed.                                                      | [`data/mimic-iv-ext-entitycoding/NOTE.md`](data/mimic-iv-ext-entitycoding/NOTE.md)     |
+| [`data/mimic-iv-ext-entitycoding/`](data/mimic-iv-ext-entitycoding/) | Local landing directory for the 400-note [PhysioNet annotation release](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/) (credentialed access).                                                      | [`data/mimic-iv-ext-entitycoding/NOTE.md`](data/mimic-iv-ext-entitycoding/NOTE.md)     |
 | [`results/sample_results/`](results/sample_results/)                 | Committed reference outputs of the sample pipeline run.                                                                                                     | [docs/inference.md#reference-run](docs/inference.md#reference-run)                     |
 | `results/*.csv` and `results/*.txt`                                  | Tracked supplementary artefacts referenced by the manuscript (per-code metrics for code-level inspection, paper permutation results, NER-set service distribution). MDACE evidence-comparison CSVs are not shipped (they contain text derived from gated MIMIC notes); the notebook regenerates them locally. | [docs/reproduce.md](docs/reproduce.md)                                                 |
-| [`config/download_config.yaml`](config/download_config.yaml)         | Model URLs, sizes, and target paths for `data_download.py`.                                                                                                 | [docs/inference.md#models](docs/inference.md#models)                                   |
+| [`config/download_config.yaml`](config/download_config.yaml)         | Model download URLs for `data_download.py`.                                                                                                                 | [docs/inference.md#models](docs/inference.md#models)                                   |
 
 ---
 
@@ -131,14 +133,15 @@ Deeper material lives under [`docs/`](docs/). If you just want to:
 
 ## Licenses
 
-This repository assembles code, model weights, and references to gated clinical data; different parts carry different terms. The code is [MIT](LICENSE). The trained model weights inherit non-commercial restrictions from their MIMIC and i2b2/n2c2 training data. Source clinical data (MIMIC-III, MIMIC-IV, MIMIC-IV-Note, and the MIMIC-IV-Ext-EntityCoding release once published) requires PhysioNet credentialed access; i2b2/n2c2 requires DBMI registration; bvanaken assertion labels and MDACE annotations are public.
+This repository assembles code, model weights, and references to gated clinical data; different parts carry different terms. The code is [MIT](LICENSE). The trained model weights inherit non-commercial restrictions from their MIMIC and i2b2/n2c2 training data. Source clinical data (MIMIC-III, MIMIC-IV, MIMIC-IV-Note, and MIMIC-IV-Ext-EntityCoding) requires PhysioNet credentialed access; i2b2/n2c2 requires DBMI registration; bvanaken assertion labels and MDACE annotations are public.
 
 | Artefact class              | License / access                              | Where to look                                                                                                             |
 | --------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Repository code             | MIT                                           | [LICENSE](LICENSE)                                                                                                        |
 | Trained model weights       | Non-commercial (inherited from training data) | [docs/licenses.md](docs/licenses.md#trained-model-weights-non-commercial-only)                                            |
 | MIMIC-III / MIMIC-IV inputs | PhysioNet Credentialed Health Data License    | [docs/licenses.md](docs/licenses.md#source-clinical-data-physionet-credentialed-access), [data/README.md](data/README.md) |
-| MDACE annotations           | CC BY 4.0 (note text still under PhysioNet)   | [docs/licenses.md](docs/licenses.md#mdace-annotations)                                                                    |
+| MIMIC-IV-Ext-EntityCoding   | PhysioNet Credentialed Health Data License    | [PhysioNet project page](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/), [docs/licenses.md](docs/licenses.md#mimic-iv-ext-entitycoding-annotations) |
+| MDACE annotations           | MIT (note text still under PhysioNet)         | [docs/licenses.md](docs/licenses.md#mdace-annotations)                                                                    |
 
 See [docs/licenses.md](docs/licenses.md) for the full per-source breakdown and the secondary citations that accompany the main paper.
 
@@ -146,7 +149,7 @@ See [docs/licenses.md](docs/licenses.md) for the full per-source breakdown and t
 
 ## How to cite
 
-If you use this code, the PhysioNet annotation dataset once published, or the distributed model weights, please cite:
+If you use this code, the PhysioNet annotation dataset, or the distributed model weights, please cite:
 
 ```bibtex
 @inproceedings{douglas-etal-2025-less,
@@ -171,6 +174,6 @@ If you use this code, the PhysioNet annotation dataset once published, or the di
 }
 ```
 
-For the planned PhysioNet annotation release, the Edin et al. PLM-CA paper, the bvanaken assertion labels, the Lewis et al. RoBERTa-PM encoder, and the Cheng et al. MDACE annotations, see [docs/licenses.md#citations](docs/licenses.md#citations).
+If you use the annotation dataset, please also cite its PhysioNet entry ([10.13026/58h9-pm85](https://doi.org/10.13026/58h9-pm85)). For that BibTeX, the MIMIC source datasets, the Edin et al. PLM-CA paper, the bvanaken assertion labels, the Lewis et al. RoBERTa-PM encoder, and the Cheng et al. MDACE annotations, see [docs/licenses.md#citations](docs/licenses.md#citations).
 
 GitHub also exposes a "Cite this repository" button driven by [CITATION.cff](CITATION.cff).

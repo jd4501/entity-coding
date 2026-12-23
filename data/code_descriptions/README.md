@@ -18,6 +18,13 @@ matching the MIMIC-IV-Note v2.2 release that the ICD coding models in this
 project were trained against. The vendored PLM-CA fork resolves the same files
 out of `external/plm_ca/data/raw/physionet.org/files/mimiciv/2.2/hosp/`.
 
+These tables list codes and their titles; they contain no patient data. Every
+row also appears in the open-access
+[MIMIC-IV Clinical Database Demo v2.2](https://physionet.org/content/mimic-iv-demo/2.2/)
+([10.13026/dp1f-ex47](https://doi.org/10.13026/dp1f-ex47)), which PhysioNet
+distributes under the
+[Open Database License v1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
 The exact ICD-10-CM/PCS revision underneath these tables is not pinned; verify
 against the latest CMS release if a code lookup looks stale.
 

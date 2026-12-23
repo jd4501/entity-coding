@@ -82,7 +82,7 @@ Instead of using `make prepare_everything`, you can run it in multiple steps. Th
 
 ## MDAce
 
-We have copied the annotations from https://github.com/3mcloud/MDACE. It is not an attempt to steal credit from the authors, we just want to make the setup of the code as effortless as possible. If you use the annotations, remember to cite the authors:
+We have copied the annotations from the MDACE repository (`3mcloud/MDACE`, no longer available at its original address). It is not an attempt to steal credit from the authors, we just want to make the setup of the code as effortless as possible. If you use the annotations, remember to cite the authors:
 
 ```
 @inproceedings{cheng-etal-2023-mdace,

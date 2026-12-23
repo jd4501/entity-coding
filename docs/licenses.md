@@ -12,9 +12,13 @@ The source code in this repository is released under the [MIT License](../LICENS
 
 The NER, AC, entity-only ICD-10 coding, and full-text ICD-10 coding model weights distributed via `data_download.py` were trained on data subject to non-commercial licenses (MIMIC-III, MIMIC-IV, MIMIC-IV-Note, and the i2b2/n2c2 challenge corpora for AC). Use of these weights for commercial purposes is forbidden. They are also not released for clinical decision support or billing automation. This restriction is inherited from the underlying training data and applies regardless of the MIT license that covers the code that produced them. The same constraint applies to the BioLM RoBERTa-PM encoder weights used as initialisation (Lewis et al. 2020; full BibTeX in [Citations](#citations)). If you need a commercially-usable model, retrain on data licensed for that use.
 
+The weights can be downloaded without a login so that others can check and build on the results without retraining. Other ICD coding work trained on MIMIC does the same, including Edin et al. (2024). PhysioNet asks that models derived from MIMIC be treated as containing sensitive information, so do not try to extract training text or identify individuals from them, and check your own data use agreement before redistributing them.
+
 ## Source clinical data (PhysioNet credentialed access)
 
-MIMIC-III, MIMIC-IV, and MIMIC-IV-Note are distributed by [PhysioNet](https://physionet.org/) under the [PhysioNet Credentialed Health Data License](https://physionet.org/about/licenses/) and require a PhysioNet account, completion of a free human-subjects research training course (CITI "Data or Specimens Only Research"), and a signed Data Use Agreement. The planned MIMIC-IV-Ext-EntityCoding annotation release will follow the same access model. This repository does not redistribute any MIMIC data; users must obtain it from PhysioNet directly. See [`data/README.md`](../data/README.md) and [`external/plm_ca/data/raw/MDace/README.md`](../external/plm_ca/data/raw/MDace/README.md) for the expected layout once credentialing is complete.
+MIMIC-III, MIMIC-IV, and MIMIC-IV-Note are distributed by [PhysioNet](https://physionet.org/) under the [PhysioNet Credentialed Health Data License](https://physionet.org/about/licenses/physionet-credentialed-health-data-license-150/) and require a PhysioNet account, completion of a free human-subjects research training course (CITI "Data or Specimens Only Research"), and a signed Data Use Agreement. The MIMIC-IV-Ext-EntityCoding annotation release follows the same access model. This repository does not redistribute MIMIC notes or patient tables; users must obtain them from PhysioNet directly. See [`data/README.md`](../data/README.md) and [`external/plm_ca/data/raw/MDace/README.md`](../external/plm_ca/data/raw/MDace/README.md) for the expected layout once credentialing is complete.
+
+The ICD code title tables in `data/code_descriptions/` are reference lists, not patient data. Every row also appears in the open-access MIMIC-IV Clinical Database Demo v2.2, which PhysioNet distributes under the Open Database License v1.0; see [`data/code_descriptions/README.md`](../data/code_descriptions/README.md).
 
 i2b2/n2c2 challenge data (used to train the AC model) requires registration with the [DBMI portal](https://portal.dbmi.hms.harvard.edu/) and a separate signed DUA; see [`ac/README.md`](../ac/README.md).
 
@@ -24,11 +28,11 @@ The AC model is additionally trained on the public clinical-assertion label CSVs
 
 ## MIMIC-IV-Ext-EntityCoding annotations
 
-The 400-note annotation release accompanying the paper is intended for PhysioNet distribution under the same credentialed-access terms as the underlying MIMIC-IV-Note text. Until that project is published, it is not inspectable from this repository. If you use the dataset after publication, please cite the paper and include the PhysioNet release in your data availability statement.
+The 400-note annotation release accompanying the paper is published on PhysioNet as [MIMIC-IV-Ext-EntityCoding v1.0.0](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/), under the same credentialed-access terms as the underlying MIMIC-IV-Note text. It is not redistributed in this repository. If you use the dataset, please cite both the paper and the PhysioNet entry (BibTeX in [Citations](#citations)), and include the PhysioNet release in your data availability statement.
 
 ## MDACE annotations
 
-The MDACE annotation tree under `external/plm_ca/data/raw/MDace/` was vendored by the upstream PLM-CA repository, not by this project. MDACE was created by Cheng et al. and is released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) at [3mcloud/MDACE](https://github.com/3mcloud/MDACE). The note text it annotates still comes from MIMIC-III and is subject to the PhysioNet terms above. If you use these annotations, please cite Cheng et al. (2023); BibTeX is in [Citations](#citations).
+The MDACE annotation tree under `external/plm_ca/data/raw/MDace/` was vendored by the upstream PLM-CA repository, not by this project. MDACE was created by [Cheng et al. (2023)](https://aclanthology.org/2023.acl-long.416) and released under the MIT License. The authors' original repository (`3mcloud/MDACE`) is no longer available at its published address; the copy used here is the one in the [upstream PLM-CA repository](https://github.com/JoakimEdin/explainable-medical-coding/tree/8269cc7246b88fa5dd299191713ed7475b908537/data/raw/MDace). The note text it annotates still comes from MIMIC-III and is subject to the PhysioNet terms above. If you use these annotations, please cite Cheng et al. (2023); BibTeX is in [Citations](#citations).
 
 ## Synthetic sample notes
 
@@ -38,16 +42,71 @@ The MDACE annotation tree under `external/plm_ca/data/raw/MDace/` was vendored b
 
 The main paper BibTeX lives in the root [README](../README.md#how-to-cite). The entries below are the secondary citations a publication building on this work should include alongside it.
 
-For the annotation dataset (exact citation pending PhysioNet publication):
+For the annotation dataset (this DOI is specific to v1.0.0; [10.13026/h9tg-1h61](https://doi.org/10.13026/h9tg-1h61) always resolves to the latest version):
 
 ```bibtex
-@article{unpublished,
+@article{PhysioNet-mimic-iv-ext-entitycoding-1.0.0,
     author = {Douglas, James C and Gan, Yidong and Hachey, Ben and Kummerfeld, Jonathan},
     title = {{MIMIC-IV-Ext-EntityCoding: Clinical Named Entity Recognition and Assertion Classification Dataset for ICD Coding}},
     journal = {{PhysioNet}},
     year = {2026},
-    month = may,
-    note = {Version 1.0.0; PhysioNet publication pending}
+    month = sep,
+    note = {Version 1.0.0},
+    doi = {10.13026/58h9-pm85},
+    url = {https://doi.org/10.13026/58h9-pm85}
+}
+```
+
+PhysioNet also asks for this citation when you use any dataset it hosts:
+
+```bibtex
+@article{pollard-etal-2026-physionet,
+    author = {Pollard, Tom and Moody, Benjamin and Lehman, Li-wei and Gow, Brian and Fernandes, Chrystinne and Xie, Chen and Johnson, Alistair and Mark, Roger and Heldt, Thomas},
+    title = {{PhysioNet} as a global platform for biomedical research},
+    journal = {Nature Health},
+    volume = {1},
+    number = {8},
+    pages = {792--795},
+    year = {2026},
+    month = aug,
+    doi = {10.1038/s44360-026-00096-z}
+}
+```
+
+If you use the MIMIC source data, cite the versions used in this work:
+
+```bibtex
+@article{PhysioNet-mimic-iv-note-2.2,
+    author = {Johnson, Alistair and Pollard, Tom and Horng, Steven and Celi, Leo Anthony and Mark, Roger},
+    title = {{MIMIC-IV-Note: Deidentified free-text clinical notes}},
+    journal = {{PhysioNet}},
+    year = {2023},
+    month = jan,
+    note = {Version 2.2},
+    doi = {10.13026/1n74-ne17},
+    url = {https://doi.org/10.13026/1n74-ne17}
+}
+
+@article{PhysioNet-mimiciv-2.2,
+    author = {Johnson, Alistair and Bulgarelli, Lucas and Pollard, Tom and Horng, Steven and Celi, Leo Anthony and Mark, Roger},
+    title = {{MIMIC-IV}},
+    journal = {{PhysioNet}},
+    year = {2023},
+    month = jan,
+    note = {Version 2.2},
+    doi = {10.13026/6mm1-ek67},
+    url = {https://doi.org/10.13026/6mm1-ek67}
+}
+
+@article{PhysioNet-mimiciii-1.4,
+    author = {Johnson, Alistair and Pollard, Tom and Mark, Roger},
+    title = {{MIMIC-III Clinical Database}},
+    journal = {{PhysioNet}},
+    year = {2016},
+    month = sep,
+    note = {Version 1.4},
+    doi = {10.13026/C2XW26},
+    url = {https://doi.org/10.13026/C2XW26}
 }
 ```
 
