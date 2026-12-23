@@ -18,8 +18,12 @@ difference (with the standard +1 / +1 add-one smoothing).
 Inputs (one per model):
   Predictions feathers in the schema emitted by the PLM-CA inference path
   (e.g. ``models/{entityonly,fulltext}/predictions_test.feather``). Schema:
-  one row per note; columns are ``_id``, ``target`` (ndarray of true codes),
-  and one column per ICD code holding the predicted probability.
+  one row per note; columns are ``_id`` and one column per ICD code holding
+  the predicted probability.
+
+  The true ICD codes for the same notes, matched on ``_id``. By default these
+  are read from ``data/processed/mimiciv_icd10/{val,test}.parquet``, which you
+  build locally from credentialed MIMIC-IV data (Stage 1 of docs/training.md).
 
 Outputs:
   Stdout block matching ``results/paper_permutation_test_results.txt``: the
@@ -57,6 +61,7 @@ import pandas as pd
 import torch
 from tqdm import tqdm
 
+from eval_metrics import attach_targets
 from explainable_medical_coding.eval.metrics_permutations import (
     MetricCollection,
     F1Score,
@@ -256,7 +261,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--split",
         choices=("val", "validation", "test"),
         default="test",
-        help="Split to use when --predictions-* are not given (default: test).",
+        help="Split of the predictions and their true codes (default: test).",
+    )
+    parser.add_argument(
+        "--targets",
+        type=str,
+        default=None,
+        help=(
+            "Parquet with `_id`, `diagnosis_codes` and `procedure_codes`. Default: "
+            "data/processed/mimiciv_icd10/{val,test}.parquet, chosen by --split."
+        ),
     )
     parser.add_argument(
         "--predictions-a",
@@ -322,7 +336,7 @@ def main(argv: list[str] | None = None) -> None:
         if not path.exists():
             raise SystemExit(
                 f"Model {label} predictions feather not found: {path}. "
-                f"Run `python data_download.py --models entity-only fulltext` "
+                f"Run `python data_download.py --models entity-only,fulltext` "
                 f"from the repo root, or pass --predictions-{label.lower()} explicitly."
             )
 
@@ -333,8 +347,8 @@ def main(argv: list[str] | None = None) -> None:
     LOGGER.info("Model B: %s (threshold %.16f)", pred_b, threshold_b)
     LOGGER.info("Permutations: %d, seed: %d", args.num_permutations, args.seed)
 
-    df_a = pd.read_feather(pred_a)
-    df_b = pd.read_feather(pred_b)
+    df_a = attach_targets(pd.read_feather(pred_a), args.split, args.targets)
+    df_b = attach_targets(pd.read_feather(pred_b), args.split, args.targets)
 
     show_progress = LOGGER.isEnabledFor(logging.INFO)
     results = permutation_test(

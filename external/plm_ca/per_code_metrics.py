@@ -7,9 +7,12 @@ to look at how training frequency relates to per-code F1, or which codes the
 entity-only model handles better than the full-text baseline).
 
 Inputs:
-  * A predictions feather (one row per test note: `_id`, `target` ndarray of
-    true codes, and one float column per ICD code holding the predicted
-    probability). Default lookup: models/{model}/predictions_test.feather.
+  * A predictions feather (one row per test note: `_id` and one float column
+    per ICD code holding the predicted probability). Default lookup:
+    models/{model}/predictions_test.feather.
+  * The true ICD codes for those notes, matched on `_id`. Default:
+    data/processed/mimiciv_icd10/test.parquet, built locally from credentialed
+    MIMIC-IV data (Stage 1 of docs/training.md). Override with `--targets`.
   * The PLM-CA training parquet, used only to count how often each code
     appears in training (`train_frequency` column). Default: the entity-only
     train.parquet, since the two committed CSVs share an identical
@@ -61,6 +64,7 @@ from eval_metrics import (
     LOG_LEVELS,
     _resolve_predictions_path,
     _resolve_threshold,
+    attach_targets,
     configure_logging,
 )
 
@@ -258,7 +262,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--split",
         choices=("val", "validation", "test"),
         default="test",
-        help="Split when using --model shorthand (default: test).",
+        help="Split of the predictions and their true codes (default: test).",
+    )
+    parser.add_argument(
+        "--targets",
+        type=str,
+        default=None,
+        help=(
+            "Parquet with `_id`, `diagnosis_codes` and `procedure_codes`. Default: "
+            "data/processed/mimiciv_icd10/{val,test}.parquet, chosen by --split."
+        ),
     )
     parser.add_argument(
         "--threshold",
@@ -321,7 +334,7 @@ def main(argv: list[str] | None = None) -> None:
     LOGGER.info("Train parquet: %s", train_parquet)
     LOGGER.info("Output:        %s", output_path)
 
-    df = pd.read_feather(pred_path)
+    df = attach_targets(pd.read_feather(pred_path), args.split, args.targets)
     LOGGER.info(
         "Predictions rows: %s  Codes in label space: %s",
         f"{len(df):,}",

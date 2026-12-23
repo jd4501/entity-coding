@@ -1,8 +1,8 @@
 # Reproducing the manuscript
 
-What this page covers: how manuscript artefacts in Douglas et al. (2025) map onto this repository where possible, plus the per-table recipes (commands, prerequisites, expected outputs). Some metric tables can be recomputed from downloaded released-checkpoint predictions; other artefacts require credentialed clinical data, retraining, paper-time logs, or manual review. Those limits are called out below.
+What this page covers: how manuscript artefacts in Douglas et al. (2025) map onto this repository where possible, plus the per-table recipes (commands, prerequisites, expected outputs). Most recipes need credentialed clinical data; some also need retraining, paper-time logs, or manual review. Those limits are called out below.
 
-Data access shorthand: Table 7 can be recomputed from the released checkpoint prediction feathers that `data_download.py` fetches. The committed per-code supplementary CSVs can be inspected without credentialed data; regenerating them needs those feathers plus the local training parquet used for `train_frequency`. The annotation, training, length, and MDACE evidence recipes require the relevant credentialed clinical inputs to be staged locally; MDACE annotations are public, but the note text they annotate comes from MIMIC-III.
+Data access shorthand: Table 7 is recomputed from two inputs: the released checkpoint prediction feathers that `data_download.py` fetches, and the true ICD codes, which you build from your own credentialed copy of MIMIC-IV. The committed per-code supplementary CSVs can be inspected without credentialed data; regenerating them needs the same two inputs plus the local training parquet used for `train_frequency`. The annotation, training, length, and MDACE evidence recipes require the relevant credentialed clinical inputs to be staged locally; MDACE annotations are public, but the note text they annotate comes from MIMIC-III.
 
 ## Paper artefact map
 
@@ -21,7 +21,7 @@ Data access shorthand: Table 7 can be recomputed from the released checkpoint pr
 | Table 10 (pipeline ablations)                                                                                                                                                                                     | Flags on `ner/create_train_input.py` for the token/order rows; the "no AC" row has no shipped flag | See [Tables 10 and 11 ablation recipes](#tables-10-and-11-ablation-recipes) below                                                                                                                                                    |
 | Table 11 (entity-type subsets)                                                                                                                                                                                    | Manual pre-filtering of extracted entity rows before `create_train_input.py`  | See [Tables 10 and 11 ablation recipes](#tables-10-and-11-ablation-recipes) below                                                                                                                                                    |
 | Table 12 (MDACE classification metrics)                                                                                                                                                                           | `code_evidence/code_evidence_eval.ipynb` (Stage 4)                           | See [Code evidence evaluation](evidence.md#code-evidence-evaluation-entity-only-vs-mdace) and [Full-text evidence reproduction](evidence.md#full-text-evidence-reproduction)                                                         |
-| Appendix A (annotation guidelines)                                                                                                                                                                                | `data/mimic-iv-ext-entitycoding/annotation_guidelines.md`                    | Ships with the PhysioNet release once published                                                                                                                                                                                      |
+| Appendix A (annotation guidelines)                                                                                                                                                                                | `data/mimic-iv-ext-entitycoding/annotation_guidelines.md`                    | Ships with the [PhysioNet release](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/)                                                                                                                                                                                      |
 | Appendix B (MDACE classification)                                                                                                                                                                                 | Same notebook as Table 12                                                    | See [Code evidence evaluation](evidence.md#code-evidence-evaluation-entity-only-vs-mdace) and [Full-text evidence reproduction](evidence.md#full-text-evidence-reproduction)                                                         |
 | Per-code metrics CSVs (`results/per_code_metrics_{entityonly,fulltext}.csv`)                                                                                                                                      | `external/plm_ca/per_code_metrics.py`                                        | See [Per-code metrics recompute](#per-code-metrics-recompute) below                                                                                                                                                                  |
 | Figure 1 (pipeline schematic)                                                                                                                                                                                     | [`img/workflow_diagram.png`](../img/workflow_diagram.png)                    | Shown under the README intro; no generation script is shipped                                                                                                                                                                        |
@@ -40,9 +40,28 @@ Compares median word count of the full-text MIMIC-IV discharge summaries against
 
 ## Table 7 recompute and significance test
 
-`python data_download.py --models entity-only,fulltext` populates `external/plm_ca/models/{entityonly,fulltext}/predictions_{validation,test}.feather`, which the recompute and significance scripts read by default.
+This needs the released predictions and the true ICD codes for the same notes.
 
-Defaults inside `permutation_testing.py` are wired to those released feathers so reviewers can recompute the Table 7 significance test directly. The shipped script defaults to 1,000 permutation rounds for paper-equivalent numbers; pass `--num-permutations 5` for a fast smoke test. The paper-time output (1,000 permutations, about 6 hours in the original run environment) is committed at `results/paper_permutation_test_results.txt` for comparison.
+1. **Predictions.** From the repository root, `python data_download.py --models entity-only,fulltext` populates `external/plm_ca/models/{entityonly,fulltext}/predictions_{validation,test}.feather`.
+2. **True codes.** These come from MIMIC-IV, so you build them from your own [PhysioNet credentialed](inference.md#what-data-do-i-need) copy. Three source files are enough. From `external/plm_ca/data/raw/`:
+
+   ```bash
+   wget -nc --user <physionet-username> --ask-password -x \
+       https://physionet.org/files/mimiciv/2.2/hosp/diagnoses_icd.csv.gz \
+       https://physionet.org/files/mimiciv/2.2/hosp/procedures_icd.csv.gz \
+       https://physionet.org/files/mimic-iv-note/2.2/note/discharge.csv.gz
+   ```
+
+   Then, from `external/plm_ca/`:
+
+   ```bash
+   python -m explainable_medical_coding.data.prepare_mimiciv data/raw data/processed
+   python -m explainable_medical_coding.data.make_mimiciv_icd10
+   ```
+
+   This writes `data/processed/mimiciv_icd10/{train,val,test}.parquet`. The scripts below match codes to predictions by note `_id`. Pass `--targets <path>` if your parquet lives elsewhere.
+
+Defaults inside `permutation_testing.py` are wired to these paths so reviewers can recompute the Table 7 significance test directly. The shipped script defaults to 1,000 permutation rounds for paper-equivalent numbers; pass `--num-permutations 5` for a fast smoke test. The paper-time output (1,000 permutations, about 6 hours in the original run environment) is committed at `results/paper_permutation_test_results.txt` for comparison.
 
 From `external/plm_ca/`:
 
@@ -59,7 +78,7 @@ python eval_metrics.py --model entityonly --split test
 python eval_metrics.py --model fulltext   --split test
 ```
 
-This prints all eight Table 7 metrics: `f1_micro`, `f1_macro`, `precision@8`, `precision@15`, `exact_match_ratio`, `map`, `auc_micro`, `auc_macro`. Macro AUC iterates `roc_curve` per code, so a full test-set run takes a few minutes. `--predictions <path>` and `--threshold <float>` accept arbitrary feathers.
+This prints all eight Table 7 metrics: `f1_micro`, `f1_macro`, `precision@8`, `precision@15`, `exact_match_ratio`, `map`, `auc_micro`, `auc_macro`. Macro AUC iterates `roc_curve` per code, so a full test-set run takes a few minutes. `--predictions <path>`, `--targets <path>` and `--threshold <float>` accept other files and thresholds.
 
 The original PLM-ICD row in Table 7 is a literature-reference row from Edin et al. (2023), averaged over their reported runs. This repository recomputes the two PLM-CA rows produced by this project: full-text and entity-only.
 
@@ -72,7 +91,7 @@ python per_code_metrics.py --model entityonly
 python per_code_metrics.py --model fulltext
 ```
 
-Each call reads `models/<model>/predictions_test.feather`, applies the paper-tuned decision boundary, counts training frequencies from `data/processed/mimiciv_icd10/entity-only/train.parquet`, joins long titles from `data/code_descriptions/d_icd_{diagnoses,procedures}.csv` (filtered to ICD-10), and overwrites the supplementary CSV in place. The feather inputs come from the same `--models entity-only,fulltext` download as Table 7. Pass `--predictions <path>`, `--threshold <float>`, `--train-parquet <path>`, or `--output <path>` to point at other artefacts.
+Each call reads `models/<model>/predictions_test.feather`, takes the true codes from `data/processed/mimiciv_icd10/test.parquet`, applies the paper-tuned decision boundary, counts training frequencies from `data/processed/mimiciv_icd10/entity-only/train.parquet`, joins long titles from `data/code_descriptions/d_icd_{diagnoses,procedures}.csv` (filtered to ICD-10), and overwrites the supplementary CSV in place. The predictions and true codes are the same inputs as for [Table 7](#table-7-recompute-and-significance-test); the entity-only training parquet comes from Stages 1 to 3 of [Training](training.md). The committed tables counted `train_frequency` from the full-text training parquet, which has one more note, so the default gives a count that is lower by 1 for 17 codes. To match the committed tables exactly, and to skip the entity-extraction stages, pass `--train-parquet data/processed/mimiciv_icd10/train.parquet` right after building the true codes for Table 7. Pass `--predictions <path>`, `--targets <path>`, `--threshold <float>`, `--train-parquet <path>`, or `--output <path>` to point at other artefacts.
 
 A note on `train_frequency`: upstream Edin et al. dataset prep (`explainable_medical_coding/data/make_mimiciv_icd10.py:29`) calls `remove_rare_codes(..., min_count=10)` on the _combined_ pre-split data, so every code in the model's label space has at least 10 occurrences across train+val+test. The `train_frequency` column in the per-code CSVs counts only the train split, so values can drop below 10 (about 15% of codes do) when most of a code's occurrences happen to land in val/test. These rare-in-train codes were still part of training and do produce successful predictions, so low `train_frequency` rows are expected.
 

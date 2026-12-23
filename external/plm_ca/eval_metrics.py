@@ -3,8 +3,14 @@
 Inputs:
   A predictions feather emitted by the PLM-CA inference path
   (e.g. models/{entityonly,fulltext}/predictions_{validation,test}.feather).
-  Schema: one row per note; columns are `_id`, `target` (ndarray of true codes),
-  and one column per ICD code holding the predicted probability.
+  Schema: one row per note; columns are `_id` and one column per ICD code
+  holding the predicted probability.
+
+  The true ICD codes for the same notes, read from
+  data/processed/mimiciv_icd10/{val,test}.parquet and matched on `_id`. These
+  come from credentialed MIMIC-IV data, so you build them locally by following
+  Stage 1 of docs/training.md. Feathers that already carry a `target` column
+  (a list of true codes per note) are used as they are.
 
 Outputs:
   Stdout table of f1_micro, f1_macro, precision@8, precision@15,
@@ -20,7 +26,8 @@ Examples:
   python eval_metrics.py --model fulltext --split test
 
   # Arbitrary feather + custom decision boundary
-  python eval_metrics.py --predictions /path/to/predictions_test.feather --threshold 0.4
+  python eval_metrics.py --predictions /path/to/predictions_test.feather \\
+      --split test --threshold 0.4
 
 Run from external/plm_ca/. Defaults assume the directory layout used by the
 release `data_download.py` (models under ./models/{entityonly,fulltext}/).
@@ -69,6 +76,59 @@ METRIC_ORDER = [
     "auc_micro",
     "auc_macro",
 ]
+
+TARGETS_DIR = SCRIPT_DIR / "data" / "processed" / "mimiciv_icd10"
+TARGETS_FILES = {
+    "val": "val.parquet",
+    "validation": "val.parquet",
+    "test": "test.parquet",
+}
+
+
+def attach_targets(
+    df: pd.DataFrame, split: str | None, targets_path: str | Path | None = None
+) -> pd.DataFrame:
+    """Return the predictions with a `target` column of true ICD codes.
+
+    The true codes are each note's diagnosis codes plus its procedure codes,
+    matched on `_id`. A frame that already has a `target` column is returned
+    unchanged. Row order is kept, and every note must have a match, so a wrong
+    split or an incomplete parquet stops here instead of shifting the metrics.
+    """
+    if "target" in df.columns:
+        return df
+    if targets_path:
+        path = Path(targets_path).expanduser().resolve()
+    elif split:
+        path = TARGETS_DIR / TARGETS_FILES[split]
+    else:
+        raise SystemExit(
+            "The predictions have no `target` column. Pass --split or --targets PATH "
+            "so the true codes can be loaded."
+        )
+    if not path.exists():
+        raise SystemExit(
+            f"True ICD codes not found: {path}. They come from credentialed MIMIC-IV "
+            "data; build them with Stage 1 of docs/training.md, or pass --targets PATH."
+        )
+
+    LOGGER.info("True codes:  %s", path)
+    codes = pd.read_parquet(path, columns=["_id", "diagnosis_codes", "procedure_codes"])
+    lookup = {
+        note_id: [
+            *(diagnoses if diagnoses is not None else []),
+            *(procedures if procedures is not None else []),
+        ]
+        for note_id, diagnoses, procedures in codes.itertuples(index=False, name=None)
+    }
+    missing = sum(note_id not in lookup for note_id in df["_id"])
+    if missing:
+        raise SystemExit(
+            f"{missing:,} of {len(df):,} notes have no true codes in {path}. "
+            "Check that the split matches the predictions."
+        )
+    target = pd.Series([lookup[i] for i in df["_id"]], index=df.index, name="target")
+    return pd.concat([df, target], axis=1)
 
 
 def _resolve_predictions_path(args: argparse.Namespace) -> Path:
@@ -174,7 +234,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--split",
         choices=("val", "validation", "test"),
         default=None,
-        help="Split when using --model shorthand.",
+        help="Split of the predictions. Selects the feather when using --model, "
+        "and the matching true codes.",
+    )
+    parser.add_argument(
+        "--targets",
+        type=str,
+        default=None,
+        help="Parquet with `_id`, `diagnosis_codes` and `procedure_codes`. Default: "
+        "data/processed/mimiciv_icd10/{val,test}.parquet, chosen by --split.",
     )
     parser.add_argument(
         "--threshold",
@@ -209,7 +277,7 @@ def main(argv: list[str] | None = None) -> None:
 
     LOGGER.info("Predictions: %s", pred_path)
     LOGGER.info("Threshold:   %s", threshold)
-    df = pd.read_feather(pred_path)
+    df = attach_targets(pd.read_feather(pred_path), args.split, args.targets)
     LOGGER.info(
         "Rows: %s  Columns: %s (= %s codes + target + _id)",
         f"{len(df):,}",

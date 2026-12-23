@@ -58,7 +58,10 @@ Top-level scripts:
 - `eval_metrics.py`. One-shot recompute of the Table 7 metrics (f1_micro,
   f1_macro, P@8, P@15, exact_match_ratio, MAP, AUC_micro, AUC_macro) from a
   predictions feather. Useful for verifying metrics on the released
-  prediction feathers without re-running training or full validation.
+  prediction feathers without re-running training or full validation. The
+  true codes are read from the locally built
+  `data/processed/mimiciv_icd10/{val,test}.parquet` and matched on `_id`;
+  `per_code_metrics.py` and `permutation_testing.py` do the same.
 - `per_code_metrics.py`. Per-ICD-code precision / recall / F1 / TP / FP / FN
   / `test_count` / `train_frequency` from a predictions feather. Reproduces
   the supplementary tables at `results/per_code_metrics_{entityonly,fulltext}.csv`
@@ -99,7 +102,7 @@ Configs:
   "models")` so the trainer no longer dies when `.env` is missing. The
   fallback value matches the (renamed) `.env.example`.
 - **`data/raw/MDace/README.md`**. Small note added clarifying the upstream
-  commit pin and CC BY 4.0 license, plus restore instructions for the
+  commit pin and MIT license, plus restore instructions for the
   Inpatient/Profee subdirectories. The annotation tree itself is unchanged.
 - **`.gitignore`**. Added `.env` so a local override file does not leak
   into the history.

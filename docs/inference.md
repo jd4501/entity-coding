@@ -4,15 +4,15 @@ What this page covers: how to point the entity-based ICD coding pipeline at disc
 
 ## Models
 
-`python data_download.py --cleanup` fetches every artefact controlled by `config/download_config.yaml`. Pass `--models <selector,...>` to download a subset. The entity-only and fulltext PLM-CA bundles also include released-checkpoint prediction feathers, so their downloaded archives are larger than the bare checkpoint files.
+`python data_download.py --cleanup` fetches every artefact controlled by `config/download_config.yaml`. Pass `--models <selector,...>` to download a subset. The entity-only and fulltext PLM-CA bundles also include released-checkpoint prediction feathers, so their downloaded archives are larger than the bare checkpoint files. Sizes below are download sizes.
 
 | Selector      | Model                                                                 | Size    | Path                                                                             | Used by                                      |
 | ------------- | --------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
 | `ner`         | RoBERTa-PM NER token classifier                                       | 433 MB  | `data/models/ner_model/`                                                         | `ner/extract_entities.py`                    |
 | `ac`          | RoBERTa-PM assertion classifier                                       | 434 MB  | `data/models/ac_model/`                                                          | `ner/extract_entities.py`                    |
-| `roberta`     | RoBERTa-base-PM-M3-Voc-distill-align-hf                               | ~470 MB | `data/models/RoBERTa-base-PM-M3-Voc-distill-align-hf/`                           | NER and AC retraining only                   |
-| `entity-only` | Entity-only ICD-10 PLM-CA model + tokenizer (5 entity special tokens) | ~1.3 GB | `external/plm_ca/models/entityonly/`, `external/plm_ca/models/tokenizer_latest/` | `external/plm_ca/infer_with_explanations.py` |
-| `fulltext`    | Full-text ICD-10 PLM-CA baseline                                      | ~1.3 GB | `external/plm_ca/models/fulltext/`                                               | full-text evidence flow                      |
+| `roberta`     | RoBERTa-base-PM-M3-Voc-distill-align-hf                               | 297 MB  | `data/models/RoBERTa-base-PM-M3-Voc-distill-align-hf/`                           | NER and AC retraining only                   |
+| `entity-only` | Entity-only ICD-10 PLM-CA model + tokenizer (5 entity special tokens) | 2.3 GB  | `external/plm_ca/models/entityonly/`, `external/plm_ca/models/tokenizer_latest/` | `external/plm_ca/infer_with_explanations.py` |
+| `fulltext`    | Full-text ICD-10 PLM-CA baseline                                      | 2.3 GB  | `external/plm_ca/models/fulltext/`                                               | full-text evidence flow                      |
 
 **Note: two RoBERTa-PM variants.** The `roberta` selector above pulls the _distill-align_ variant used as initialisation for NER and AC fine-tuning. PLM-CA training and inference use the _base_ RoBERTa-PM variant, which lives at `external/plm_ca/models/roberta-base-pm-m3-voc-hf/` and is fetched separately by `( cd external/plm_ca && make download_roberta )`. `data_download.py --models roberta` does not satisfy that PLM-CA dependency. Do not point one path at the other.
 
@@ -24,11 +24,12 @@ Start with the smallest dataset that matches what you want to run.
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Run the sample pipeline                                                   | None (model downloads only)                                                                      | `data/models/`, `external/plm_ca/models/`                                                   | None                                              |
 | Run inference on your own notes                                           | None beyond your CSV/Parquet with `note_id,text`                                                 | Any local path you pass to `run_pipeline.py`                                                | None                                              |
-| Use or rebuild the 400-note annotation subset after PhysioNet publication | MIMIC-IV-Ext-EntityCoding PhysioNet release                                                      | `data/mimic-iv-ext-entitycoding/`                                                           | PhysioNet credentialed once published             |
+| Use the 400-note annotation subset                                        | [MIMIC-IV-Ext-EntityCoding](https://physionet.org/content/mimic-iv-ext-entitycoding/1.0.0/) | `data/mimic-iv-ext-entitycoding/`                                                           | PhysioNet credentialed                            |
 | Rebuild AC training data                                                  | i2b2 2010, i2b2 2012, MIMIC-III `NOTEEVENTS.csv`, bvanaken labels, and MIMIC-IV-Ext-EntityCoding | `ac/sources/` and `data/mimic-iv-ext-entitycoding/` (see [`ac/README.md`](../ac/README.md)) | PhysioNet credentialed + DBMI/n2c2 (i2b2 portals) |
+| Recompute Table 7 or the per-code metrics                                 | MIMIC-IV and MIMIC-IV-Note (three files; see [Table 7 recipe](reproduce.md#table-7-recompute-and-significance-test)) | `external/plm_ca/data/raw/` | PhysioNet credentialed |
 | Train PLM-CA on MIMIC-IV or reproduce MDACE evidence flows                | MIMIC-IV, MIMIC-IV-Note, MIMIC-III, and MDACE annotations                                        | `external/plm_ca/data/raw/`                                                                 | PhysioNet credentialed (MDACE annotations public) |
 
-Access requirements differ by source. MIMIC-III, MIMIC-IV, MIMIC-IV-Note, and the MIMIC-IV-Ext-EntityCoding release once published require PhysioNet credentialed access; i2b2/n2c2 challenges require DBMI portal registration; bvanaken assertion labels and MDACE annotations are public. See [Licenses](licenses.md) for the per-source terms and [`data/README.md`](../data/README.md) for the full directory schema.
+Access requirements differ by source. MIMIC-III, MIMIC-IV, MIMIC-IV-Note, and MIMIC-IV-Ext-EntityCoding require PhysioNet credentialed access; i2b2/n2c2 challenges require DBMI portal registration; bvanaken assertion labels and MDACE annotations are public. See [Licenses](licenses.md) for the per-source terms and [`data/README.md`](../data/README.md) for the full directory schema.
 
 **PhysioNet credentialed downloads** for the PLM-CA paths used in this repo (run from `external/plm_ca/data/raw/`):
 
@@ -52,9 +53,17 @@ wget -nc --user <physionet-username> --ask-password -x \
 
 `-x` preserves the `physionet.org/files/...` directory hierarchy the prep scripts expect. Add `--tries=20 --waitretry=10 --timeout=60` if the 1 GB+ files (`NOTEEVENTS.csv.gz`, `discharge.csv.gz`) intermittently fail their TLS handshake on flaky networks. Windows PowerShell users: see [`docs/troubleshooting.md`](troubleshooting.md#windows-wget-powershell-alias) before running.
 
-Keep these inputs gzip-compressed (`*.csv.gz`); the PLM-CA `make` targets read them directly. The AC pipeline is the one exception, expecting a decompressed `ac/sources/mimic_iii/NOTEEVENTS.csv` (see [`ac/README.md`](../ac/README.md)).
+The annotation dataset is a separate PhysioNet project with its own data use agreement, which you sign on its project page. Run this from the repository root to place the files directly in `data/mimic-iv-ext-entitycoding/`:
 
-MDACE annotations live under `external/plm_ca/data/raw/MDace/{Inpatient,Profee}/`. The annotation tree is vendored from <https://github.com/3mcloud/MDACE>; the note text still comes from MIMIC-III `NOTEEVENTS.csv.gz`.
+```bash
+wget -r -N -c -np -nH --cut-dirs=3 -R "index.html*" -P data/mimic-iv-ext-entitycoding \
+    --user <physionet-username> --ask-password \
+    https://physionet.org/files/mimic-iv-ext-entitycoding/1.0.0/
+```
+
+Keep the MIMIC inputs gzip-compressed (`*.csv.gz`); the PLM-CA `make` targets read them directly. The AC pipeline is the one exception, expecting a decompressed `ac/sources/mimic_iii/NOTEEVENTS.csv` (see [`ac/README.md`](../ac/README.md)).
+
+MDACE annotations live under `external/plm_ca/data/raw/MDace/{Inpatient,Profee}/`. The annotation tree is already included in this repository (see [Licenses](licenses.md#mdace-annotations)); the note text still comes from MIMIC-III `NOTEEVENTS.csv.gz`.
 
 The PLM-CA `Makefile` is inherited from the upstream fork and wraps dataset preparation commands in `poetry run`. The recipes in [Training](training.md) and [Code evidence reproduction](evidence.md) show the equivalent `python -m ...` commands that run directly in the supported `entitycoding` conda environment; prefer those commands unless you are deliberately exercising the upstream Poetry path.
 
@@ -168,7 +177,7 @@ Outputs land at `results/visualised_notes/<note_id>.html`. The visualiser reads 
 ## Helpful one-liners
 
 - **Cleaning only** (paper-faithful preprocessing, no NER): `python ner/clean_documents.py path/to/notes.csv --output_file results/ner/cleaned_notes.csv`. Useful for piping cleaned text into other clinical NLP tooling.
-- **Recompute Table 1 stats** from the PhysioNet annotation CSVs once they are published, credentialed, and local: `python ner/compute_release_stats.py`.
+- **Recompute Table 1 stats** from the PhysioNet annotation CSVs once they are local: `python ner/compute_release_stats.py`.
 
 ## Reference run
 
